@@ -31,8 +31,8 @@
 	--serif: "Source Serif 4 Variable", "Iowan Old Style", Georgia, serif;
 	--mono: "Departure Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-	/* About 66 characters of body text. */
-	--measure: 42rem;
+	/* About 70 characters of body text. */
+	--measure: 36rem;
 	--wide: 60rem;
 	--gutter: 1rem;
 	--rail-width: 15.5rem;

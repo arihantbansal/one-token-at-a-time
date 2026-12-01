@@ -108,6 +108,7 @@ const SHADES = [
 		</div>
 	</div>
 
+	<div class="body">
 	<div class="blocks">
 		<div class="tiles" role="img" aria-label={first.label} data-tiles>
 			{Array.from({ length: H200.sms }, (_, i) => <i data-level={first.levels[i]} />)}
@@ -135,6 +136,7 @@ const SHADES = [
 			<dd data-out="reloads">{first.reloads}</dd>
 		</div>
 	</dl>
+	</div>
 
 	<div class="note" aria-live="polite">
 		<div class="stack" data-stack>
@@ -180,6 +182,7 @@ const SHADES = [
 <style>
 	okc-tile-edit {
 		display: block;
+		container-type: inline-size;
 		font: 0.8125rem/1.5 var(--mono);
 		color: var(--ink-2);
 	}
@@ -328,12 +331,25 @@ const SHADES = [
 		border: 1px solid var(--rule);
 		border-left: 3px solid var(--ink);
 		border-radius: 2px;
-		font-size: 0.875rem;
+		font: 1rem/1.45 var(--serif);
 		color: var(--ink);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		i[data-level] {
 			transition: none;
+		}
+	}
+	/* With room, the readouts sit beside the blocks they count. */
+	@container (min-width: 40rem) {
+		.body {
+			display: grid;
+			grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+			gap: 2.5rem;
+			align-items: start;
+		}
+		.readout {
+			grid-template-columns: 1fr;
+			margin-top: 1.25rem;
 		}
 	}
 </style>

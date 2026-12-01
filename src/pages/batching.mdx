@@ -42,7 +42,9 @@ import { routing } from "../lib/routing";
 import {
 	LENGTH_SPREAD,
 	billLines,
+	conversationCacheBytes,
 	conversationsThatFit,
+	conversationsWithAllCaches,
 	fullLayerCacheBytes,
 	passBill,
 } from "../lib/serving";
@@ -64,10 +66,7 @@ export const thirtyTwo = billLines(32);
 export const line = (bill, key) => bill.lines.find((l) => l.key === key).us;
 export const grew = (key) => line(thirtyTwo, key) / line(one, key);
 export const fullCache32 = 32 * kvBytes(CONTEXT_TOKENS, "full");
-export const slidingCachePerConv = LAYERS.sliding * kvBytes(CONTEXT_TOKENS, "sliding");
-export const perConvCacheBytes = fullLayerCacheBytes(CONTEXT_TOKENS) + slidingCachePerConv;
-export const activeCache32 = 32 * perConvCacheBytes;
-export const conversationsBothCaches = Math.floor((H200.memoryGB * 1e9 - weightBytesPerGpu) / perConvCacheBytes);
+export const conversationCache = conversationCacheBytes(CONTEXT_TOKENS);
 export const layerWeights32 = PROJECTIONS.reduce((sum, p) => sum + weightBytes(p, 32), 0);
 export const shortest = CONTEXT_TOKENS * (1 - LENGTH_SPREAD);
 export const longest = CONTEXT_TOKENS * (1 + LENGTH_SPREAD);
@@ -202,9 +201,9 @@ One token touches {routeOne.distinct} of this GPU's {LOCAL_EXPERTS} local expert
 
 ## Room in memory and continuous batching
 
-Bandwidth is one limit; HBM capacity and scheduling are another. Each H200 holds {H200.memoryGB} GB, of which layer weights take about {count(weightBytesPerGpu / 1e9)} GB. One {count(CONTEXT_TOKENS)}-token conversation needs {bytes(fullLayerCacheBytes(CONTEXT_TOKENS))} per GPU for its full-attention caches plus {bytes(slidingCachePerConv)} for sliding windows ({bytes(perConvCacheBytes)} in total), so raw remaining HBM could hold about {count(conversationsBothCaches)} such conversations before non-layer weights and buffers (or about {count(conversationsThatFit(CONTEXT_TOKENS))} counting full layers alone).
+Bandwidth is one limit; HBM capacity and scheduling are another. Each H200 holds {H200.memoryGB} GB, of which layer weights take about {count(weightBytesPerGpu / 1e9)} GB. One {count(CONTEXT_TOKENS)}-token conversation needs {bytes(fullLayerCacheBytes(CONTEXT_TOKENS))} per GPU for its full-attention caches plus {bytes(conversationCache - fullLayerCacheBytes(CONTEXT_TOKENS))} for sliding windows ({bytes(conversationCache)} in total), so raw remaining HBM could hold about {count(conversationsWithAllCaches(CONTEXT_TOKENS))} such conversations before non-layer weights and buffers (or about {count(conversationsThatFit(CONTEXT_TOKENS))} counting full layers alone).
 
-Thirty-two active conversations use only about {bytes(activeCache32)} of KV cache per GPU, well under that memory ceiling. In production serving, active concurrency is typically kept far below raw memory capacity both to keep per-user streaming responsive and to leave tens of gigabytes free for idle prompt caches between turns (Chapter 9), activation space, and CUDA-graph buffers.
+Thirty-two active conversations use only about {bytes(32 * conversationCache)} of KV cache per GPU, well under that memory ceiling. In production serving, active concurrency is typically kept far below raw memory capacity both to keep per-user streaming responsive and to leave tens of gigabytes free for idle prompt caches between turns (Chapter 9), activation space, and CUDA-graph buffers.
 
 When traffic fills the available slots, newcomers have to wait. Picture one GPU's memory as sixteen toy blocks and see what happens when another user arrives.
 

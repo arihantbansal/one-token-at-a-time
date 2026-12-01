@@ -9,16 +9,26 @@ import Deeper from "../components/Deeper.astro";
 import Figure from "../components/Figure.astro";
 import JudgeRace from "../components/JudgeRace.astro";
 import LoadTable from "../components/LoadTable.astro";
+import Predict from "../components/Predict.astro";
 import ProblemTable from "../components/ProblemTable.astro";
 import LayerMap from "../components/LayerMap.astro";
 import Term from "../components/Term.astro";
 import data from "../data/challenge.json";
 import { contestYear, fetchedAt, formatDate, kernelTrack, loadFloors, officialUrl, problem, servingTrack } from "../lib/challenge";
-import { count } from "../lib/format";
-import { layerChain } from "../lib/kernels";
+import { bytes, count } from "../lib/format";
 import {
+	attentionGroupGrid,
+	GQA_SPLITS,
+	layerChain,
+	NORM_GATE_FUSED,
+	NORM_GATE_UNFUSED,
+	trips,
+} from "../lib/kernels";
+import {
+	BALANCE_POINT,
 	CONTEXT_TOKENS,
 	DRAFT_TOKENS,
+	FP32_BALANCE_POINT,
 	GPUS,
 	H200,
 	HEAD_DIM,
@@ -29,6 +39,8 @@ import {
 } from "../lib/model";
 
 export const layer = problem("muse_decode_layer");
+export const unsplit = attentionGroupGrid(1);
+export const split = attentionGroupGrid(GQA_SPLITS);
 export const maxProjTokens = Math.max(
 	...problem("muse_bf16_proj").shapes.map((s) => Number(/m (\d+)/.exec(s.shape)?.[1] ?? 0)),
 );
@@ -144,6 +156,26 @@ If you pointed a coding agent at the challenge and opened its diff or benchmark 
 		</tr>
 	</tbody>
 </table>
+
+Most of those edits change one of three things: the data a step moves, the arithmetic it does, or how close the kernel gets to its ideal floor by filling the compute blocks and cutting fixed costs. Only the first two move the floor itself. Naming which one an edit targets is most of what it takes to follow an agent's diff.
+
+<Predict question="An agent merges three small kernels, normalize, squash the gate and multiply, into one. For one token, does the layer read fewer weight bytes, do less arithmetic, or neither?">
+	<p>
+		Neither: the same weights are read and the same operations run. What drops is fixed cost. {NORM_GATE_UNFUSED.length} launches become one, and {trips(NORM_GATE_UNFUSED)} global-memory trips become {trips(NORM_GATE_FUSED)} because the intermediate lists stay in registers. At larger batches those lists outgrow L2, and fusion saves memory traffic as well.
+	</p>
+</Predict>
+
+<Predict question={`An agent changes an attention kernel from one program per KV head to ${GQA_SPLITS} slices per head, plus a small kernel that merges the slices. For one person ${count(CONTEXT_TOKENS)} tokens into a conversation, which changes: the cache bytes read, or how many compute blocks read them?`}>
+	<p>
+		The compute blocks. The cache read stays at {bytes(split.totalBytes)} plus a little for the merge, but {unsplit.programs} programs become {count(split.programs)}, so most of the {H200.sms} blocks pull bytes at once instead of {unsplit.idle} sitting idle. The ideal floor stays where it was; the kernel gets closer to it.
+	</p>
+</Predict>
+
+<Predict question="An agent replaces an elementwise multiply-and-sum with tl.dot in a projection kernel. Why would that barely matter for one person, yet matter for 32?">
+	<p>
+		For one person each 2-byte weight gets two operations, 1 operation per byte, far below even the FP32 CUDA cores' balance point of about {Math.round(FP32_BALANCE_POINT)}, so the chip waits on memory either way. At 32 tokens the CUDA cores pass that point and arithmetic sets the time. <code>tl.dot</code> moves the arithmetic onto tensor cores, whose balance point of about {Math.round(BALANCE_POINT)} puts the step back to waiting on memory.
+	</p>
+</Predict>
 
 ## How a run is judged
 

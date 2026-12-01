@@ -135,10 +135,21 @@ export const draftCheckPasses =
 /** One conversation's cache in the full-attention layers on one GPU. */
 export const fullLayerCacheBytes = (contextTokens: number) => LAYERS.full * kvBytes(contextTokens, "full");
 
-/** The most conversations of this length whose full-layer caches fit beside the weights on one GPU:
- *  a ceiling, since the sliding layers' caches and the server's working space also need room. */
+/** One conversation's cache in every layer on one GPU: full-attention layers plus sliding windows. */
+export const conversationCacheBytes = (contextTokens: number) =>
+	fullLayerCacheBytes(contextTokens) + LAYERS.sliding * kvBytes(contextTokens, "sliding");
+
+/** Conversations whose caches of `cacheBytes` each fit beside the weights on one GPU: a ceiling,
+ *  since the server's working space and non-layer weights also need room. */
+const conversationsFitting = (cacheBytes: number) =>
+	Math.floor((H200.memoryGB * 1e9 - weightBytesPerGpu) / cacheBytes);
+
+/** Counting the full-attention layers' caches alone. */
 export const conversationsThatFit = (contextTokens: number) =>
-	Math.floor((H200.memoryGB * 1e9 - weightBytesPerGpu) / fullLayerCacheBytes(contextTokens));
+	conversationsFitting(fullLayerCacheBytes(contextTokens));
+/** Counting every layer's cache. */
+export const conversationsWithAllCaches = (contextTokens: number) =>
+	conversationsFitting(conversationCacheBytes(contextTokens));
 
 /** The ideal speed of a machine that reads `gbPerToken` gigabytes for every token. */
 export const tokensPerSecond = (gbPerSecond: number, gbPerToken: number) => gbPerSecond / gbPerToken;
