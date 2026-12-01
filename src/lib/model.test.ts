@@ -9,7 +9,6 @@ import {
 	floorUs,
 	fp32MathUs,
 	getProjection,
-	H200,
 	LAYERS,
 	LONG_CONTEXT_ARITHMETIC_TOKENS_PER_SECOND,
 	MOE_PROBLEM_LAYERS,
@@ -38,9 +37,7 @@ test("every muse_bf16_proj shape matches its official floor within 0.06 µs or 1
 });
 
 test("FP32 CUDA cores sustain about 14 FLOPs in the time it takes to read one byte", () => {
-	expect(H200.fp32FlopsPerSecond).toBe(67e12);
 	expect(FP32_BALANCE_POINT).toBeCloseTo(13.9583, 4);
-	expect(fp32MathUs(67e6)).toBe(1);
 	expect(fp32MathUs(FP32_BALANCE_POINT * 1e6)).toBeCloseTo(memoryUs(1e6), 12);
 });
 

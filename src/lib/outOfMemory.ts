@@ -50,7 +50,7 @@ export type Game = {
 	events: string[];
 };
 
-export const cacheOf = (c: Conversation) => c.prompt + c.written;
+const cacheOf = (c: Conversation) => c.prompt + c.written;
 export const used = (g: Game) => g.batch.reduce((sum, c) => sum + cacheOf(c), 0);
 const progress = (g: Game) => g.pass / RULES.passes;
 

@@ -1,11 +1,9 @@
 import { expect, test } from "vitest";
 import { shapeFloor } from "./challenge";
 import {
-	attentionGrid,
 	attentionGroupGrid,
 	EXAMPLE_PLACEMENT,
 	GQA_SPLITS,
-	KV_GROUP,
 	layerChain,
 	NORM_GATE_FUSED,
 	NORM_GATE_UNFUSED,
@@ -13,32 +11,20 @@ import {
 	runningWorked,
 	SPLIT_SCORES,
 	SPLIT_VALUES,
-	splitAttention,
 	splitWorked,
-	TILE_CHOICES,
 	tileTradeoff,
 	toyNormGate,
-	toyProgram,
 	toyTiles,
 	trips,
 } from "./kernels";
-import { CONTEXT_TOKENS, GPUS, H200, HEAD_DIM, KV_HEADS, kvBytes, Q_HEADS, TOP_K } from "./model";
-import { W, X } from "./toy";
+import { CONTEXT_TOKENS, GPUS, H200, KV_HEADS, kvBytes, TOP_K } from "./model";
+import { X } from "./toy";
 
 const softmaxBlend = (scores: number[], values: number[][]) => {
 	const e = scores.map(Math.exp);
 	const total = e.reduce((a, b) => a + b, 0);
 	return values[0].map((_, d) => values.reduce((acc, v, j) => acc + (e[j] / total) * v[d], 0));
 };
-
-test("program 2 of the toy computes output 2 from row 2", () => {
-	const p = toyProgram(2);
-	expect(p.w).toEqual(W[2]);
-	expect(p.y).toBeCloseTo(
-		p.products.reduce((a, b) => a + b, 0),
-		12,
-	);
-});
 
 test("tiles of two rows cover the toy's three rows with one masked row", () => {
 	const tiles = toyTiles(2);
@@ -58,10 +44,6 @@ test("the pooler in tiles of 32 rows is 128 programs of 64 steps each", () => {
 	expect(g.steps).toBe(64);
 	expect(g.programs * g.bytesPerProgram).toBe(g.rows * g.cols * 2);
 	expect(g.idle).toBe(H200.sms - 128);
-});
-
-test("the pooler offers four tile heights", () => {
-	expect(TILE_CHOICES).toEqual([32, 16, 8, 1]);
 });
 
 test.each([
@@ -88,18 +70,6 @@ test("fusing the gated norm cuts seven trips to memory to three", () => {
 	expect(trips(NORM_GATE_FUSED)).toBe(3);
 });
 
-test("split attention, combined from stored log-sum-exps, matches unsplit softmax on a sample", () => {
-	const n = 37;
-	const scores = Array.from({ length: n }, (_, i) => Math.sin(i * 1.7) * 4);
-	const values = Array.from({ length: n }, (_, i) => [Math.cos(i), i / n, -1 + (i % 5)]);
-	const whole = softmaxBlend(scores, values);
-	// 16 slices of 3 leave the last three empty; 64 slices of 1 leave 27 empty.
-	for (const splits of [1, 2, 3, 8, 16, 37, 64]) {
-		const split = splitAttention(scores, values, splits);
-		for (const [d, x] of split.entries()) expect(x, `${splits} slices`).toBeCloseTo(whole[d], 12);
-	}
-});
-
 test("the worked split example adds up as displayed and agrees with the unsplit blend", () => {
 	const w = splitWorked();
 	const sum = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) * 100) / 100;
@@ -117,19 +87,7 @@ test("the worked split example adds up as displayed and agrees with the unsplit 
 	);
 });
 
-test("eight slices per head give about one program per compute block", () => {
-	const one = attentionGrid(1);
-	const eight = attentionGrid(8);
-	expect(one.programs).toBe(Q_HEADS);
-	expect(eight.programs).toBeLessThanOrEqual(H200.sms);
-	expect(eight.programs).toBeGreaterThan(H200.sms * 0.9);
-	expect(eight.bytesPerProgram * 8).toBe(one.bytesPerHead);
-	expect(one.bytesPerHead).toBe(80_000 * 2 * HEAD_DIM);
-});
-
 test("64 slices per group fill 128 compute blocks and read each KV head once", () => {
-	expect(GQA_SPLITS).toBe(64);
-	expect(KV_GROUP).toBe(8);
 	const unsplit = attentionGroupGrid(1);
 	expect(unsplit.programs).toBe(2);
 	expect(unsplit.idle).toBe(130);

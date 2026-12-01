@@ -330,14 +330,6 @@ hr::before {
 	font-size: 0.8125rem;
 }
 
-.figure-note {
-	max-width: var(--measure);
-	font-family: var(--serif);
-	font-size: 1rem;
-	line-height: 1.5;
-	color: var(--ink-2);
-}
-
 /* Code. Inline `code` in prose is a chip on --code-bg. */
 code,
 kbd,

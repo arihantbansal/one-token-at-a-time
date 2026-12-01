@@ -115,21 +115,9 @@ export const trips = (ks: FuseKernel[]) => ks.reduce((n, k) => n + k.reads.lengt
 /** Bytes in one trip for one token: its attention output on this GPU. */
 export const NORM_GATE_LIST_BYTES = Q_HEADS * HEAD_DIM * 2;
 
-/** Kernel 3's grid: one program per query head and slice of the context. */
+/** Kernel 3's slices of the context per query head. */
 export const ATTN_SPLITS = 8;
 export const KV_GROUP = Q_HEADS / KV_HEADS;
-export function attentionGrid(splits: number, context = CONTEXT_TOKENS) {
-	const sliceTokens = cdiv(context, splits);
-	return {
-		programs: Q_HEADS * splits,
-		idle: Math.max(0, H200.sms - Q_HEADS * splits),
-		sliceTokens,
-		// A key and a value per token for this head's key-value head, one byte a number.
-		bytesPerProgram: sliceTokens * 2 * HEAD_DIM,
-		bytesPerHead: context * 2 * HEAD_DIM,
-	};
-}
-
 export const GQA_SPLITS = 64;
 
 /** One program per KV head and slice, reading its keys and values once for all KV_GROUP query heads. */
@@ -147,49 +135,6 @@ export function attentionGroupGrid(splits: number, context = CONTEXT_TOKENS) {
 		bytesPerGroup,
 		totalBytes: KV_HEADS * bytesPerGroup,
 	};
-}
-
-type Partial = { max: number; sum: number; out: number[] };
-
-/** One slice of attention: the running maximum, the sum of shifted exponentials, and the slice's own blend. */
-function partialSoftmax(scores: number[], values: number[][]): Partial {
-	const max = Math.max(...scores);
-	const p = scores.map((s) => Math.exp(s - max));
-	const sum = p.reduce((a, b) => a + b, 0);
-	const out = values[0].map((_, d) => values.reduce((acc, v, j) => acc + p[j] * v[d], 0) / sum);
-	return { max, sum, out };
-}
-
-/** What kernel 3 stores for a slice: its blend (0 ÷ 0 when the slice is empty) and its largest
- *  score plus the log of its total, which is −∞ when the slice is empty. */
-function storedSlice(scores: number[], values: number[][], width: number) {
-	if (scores.length === 0)
-		return { out: Array.from({ length: width }, () => Number.NaN), lse: Number.NEGATIVE_INFINITY };
-	const { max, sum, out } = partialSoftmax(scores, values);
-	return { out, lse: max + Math.log(sum) };
-}
-
-/** The combine kernel: skip empty slices, weigh each blend by e^(lse − the largest lse). */
-function combine(parts: { out: number[]; lse: number }[]): number[] {
-	const live = parts.filter((p) => p.lse > Number.NEGATIVE_INFINITY);
-	const top = Math.max(...live.map((p) => p.lse));
-	const w = live.map((p) => Math.exp(p.lse - top));
-	const total = w.reduce((a, b) => a + b, 0);
-	return live[0].out.map((_, d) => live.reduce((acc, p, i) => acc + w[i] * p.out[d], 0) / total);
-}
-
-/** Attention split into `splits` slices of equal length, rounded up, as kernel 3 cuts it: the last
- *  slices of a short conversation can be empty. */
-export function splitAttention(scores: number[], values: number[][], splits: number): number[] {
-	const size = cdiv(scores.length, splits);
-	const parts = Array.from({ length: splits }, (_, i) =>
-		storedSlice(
-			scores.slice(i * size, (i + 1) * size),
-			values.slice(i * size, (i + 1) * size),
-			values[0].length,
-		),
-	);
-	return combine(parts);
 }
 
 /** The worked example: four scores and one-number values, two slices of two. */

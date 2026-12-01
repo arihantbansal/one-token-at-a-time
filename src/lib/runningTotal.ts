@@ -12,7 +12,7 @@ export const ATTENTION_RESULT = [1.0, -1.0, 1.4, -0.2];
 export const EXPERTS_RESULT = [-0.2, 1.4, 1.0, -1.0];
 
 const round = (n: number) => Math.round(n * 100) / 100;
-export const scale = (xs: number[], k: number) => xs.map((x) => round(x * k));
+const scale = (xs: number[], k: number) => xs.map((x) => round(x * k));
 const add = (a: number[], b: number[]) => a.map((x, i) => round(x + b[i]));
 
 /** The typical size a normalization divides by (the root of the mean square), as displayed. */

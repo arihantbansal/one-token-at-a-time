@@ -15,7 +15,7 @@ import {
 } from "../lib/model";
 import { href, STOPS } from "./stops";
 
-export type Category = "model" | "gpu" | "server" | "challenge";
+type Category = "model" | "gpu" | "server" | "challenge";
 
 export const CATEGORIES: Record<Category, string> = {
 	model: "The model",
