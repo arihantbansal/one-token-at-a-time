@@ -264,7 +264,8 @@ const SHADES = [
 	i[data-level] {
 		display: block;
 		aspect-ratio: 1;
-		border: 1px dashed var(--rule);
+		/* Idle blocks are the point of the 32-row launch, so their outline must stay visible. */
+		border: 1px dashed color-mix(in oklab, var(--ink-2) 55%, var(--paper));
 		border-radius: 3px;
 		transition: background-color var(--fast) var(--ease);
 	}

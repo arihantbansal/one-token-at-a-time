@@ -30,7 +30,7 @@ The guide zooms from a reply into the chip, then back out to the server. Every c
 Also included:
 
 - **Inline term cards and a searchable glossary (`/glossary`)** with category filters, chapter references, and primary outside sources.
-- **Interactive figures** built as lightweight Web Components (tile-height scheduling in `TileEdit`, BF16 tensor-core vs. FP32 CUDA-core rooflines in `TippingPoint`, KV-cache routing and capacity, a personal-machine speed calculator, and an interactive layer map).
+- **Eight interactive figures** among mostly static drawings, built as lightweight Web Components: a reply written token by token (`TokenLoop`), attention worked by hand (`AttentionMix`), expert routing (`RouterGrid`), tile-height scheduling (`TileEdit`), the layer map (`LayerMap`), BF16 tensor-core vs. FP32 CUDA-core rooflines (`TippingPoint`), a personal-machine speed calculator (`SpeedCalculator`), and the contest judge's timing (`JudgeRace`).
 - **Machine-readable index (`/llms.txt`)** and a small KV-cache memory-packing game on `/404`.
 
 ## Run locally
@@ -65,9 +65,11 @@ Built with static Astro and MDX, styled with plain CSS, and zero UI framework ov
 - [`src/lib/`](src/lib/): single source of truth for model shapes, sourced H200 limits, and cost calculations ([`model.ts`](src/lib/model.ts)), kernel grids and worked examples ([`kernels.ts`](src/lib/kernels.ts)), serving math ([`serving.ts`](src/lib/serving.ts)), the shared twelve-weight projection ([`toy.ts`](src/lib/toy.ts)), and number formatting ([`format.ts`](src/lib/format.ts)).
 - [`scripts/`](scripts/): static build validator ([`check-site.ts`](scripts/check-site.ts)), API snapshot refresher ([`snapshot.ts`](scripts/snapshot.ts)), and the Triton kernel extraction and verification harness ([`extract-kernels.ts`](scripts/extract-kernels.ts), [`verify-kernels.py`](scripts/verify-kernels.py)).
 
-## Working on the guide
+## Corrections and contributing
 
-Follow [`AGENTS.md`](AGENTS.md) for prose, vocabulary, and figure conventions, and [`PLAN.md`](PLAN.md) for the guide's design record and chapter structure. Run `bun run verify` before committing; [`.github/workflows/check.yml`](.github/workflows/check.yml) runs the same command on pull requests and pushes to `main`.
+If you find a wrong number, an imprecise hardware claim or a broken layout, please open an issue or a pull request. Contributions stay with general mechanisms and public data: no private contest entries or recipes for specific contest problems.
+
+For pull requests, follow [`AGENTS.md`](AGENTS.md) for prose, vocabulary, and figure conventions, and [`PLAN.md`](PLAN.md) for the guide's design record and chapter structure. Run `bun run verify` before committing; [`.github/workflows/check.yml`](.github/workflows/check.yml) runs the same command on pull requests and pushes to `main`.
 
 For visible changes, check affected pages at 320px and desktop widths in both light and dark themes, open the contents menu and folds, exercise interactive controls, and confirm zero console errors, zero horizontal overflow, and stable figure heights (including with reduced motion enabled).
 
@@ -83,7 +85,7 @@ bun scripts/extract-kernels.ts &&
   .venv-kernels/bin/python scripts/verify-kernels.py compile
 ```
 
-`interpret` runs the toy, real, and ragged projections, the tile-height edit, fused gated norm, and split attention (including empty slices) under Triton's CPU interpreter against float64 references. `compile` compiles each kernel for `sm_90` down to a cubin. Generated files live in `.astro/kernel-check/`.
+`interpret` runs the toy, real, and ragged projections, every tile height the guide offers, fused gated norm, and split attention (including empty slices) under Triton's CPU interpreter against float64 references. `compile` compiles each kernel for `sm_90` down to a cubin. Generated files live in `.astro/kernel-check/`.
 
 ### Refresh contest data
 

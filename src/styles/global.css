@@ -383,8 +383,9 @@ pre code {
 	display: inline-flex;
 	flex-wrap: wrap;
 	max-width: 100%;
-	border: 1px solid var(--rule);
-	border-radius: 2px;
+	/* Each button draws its own border and overlaps its neighbours by one pixel, so the lines stay
+	   single when the buttons wrap onto a second row. */
+	padding: 1px 0 0 1px;
 }
 
 .seg button,
@@ -401,8 +402,9 @@ pre code {
 		color var(--fast) var(--ease);
 }
 
-.seg button + button {
-	border-left: 1px solid var(--rule);
+.seg button {
+	border: 1px solid var(--rule);
+	margin: -1px 0 0 -1px;
 }
 
 .seg button[aria-pressed="true"] {
@@ -536,6 +538,26 @@ th {
 	th,
 	td {
 		padding-right: 0.5rem;
+	}
+}
+
+/* On a phone a lookup table reads row by row: the first cell on its own line, the rest beneath it. */
+@media (max-width: 30rem) {
+	table.stack tr {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		border-bottom: 1px dashed var(--rule);
+	}
+	table.stack thead tr {
+		border-bottom-style: solid;
+	}
+	table.stack th,
+	table.stack td {
+		border-bottom: 0;
+	}
+	table.stack tr > :first-child {
+		grid-column: 1 / -1;
+		padding-bottom: 0;
 	}
 }
 
