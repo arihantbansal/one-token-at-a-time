@@ -99,7 +99,9 @@ function parseProblem(value: unknown) {
 		const b = record(value, `${name} benchmark`);
 		const weight = positive(`${name} benchmark weight`, b.weight);
 		if (!Number.isSafeInteger(weight)) throw new Error(`${name} benchmark weight: expected an integer`);
-		return { load: text(b.load, `${name} benchmark load`), weight };
+		// The layer kind, where a problem has one, is what serving math reads from the shape label.
+		const layer = b.layer === undefined ? undefined : text(b.layer, `${name} benchmark layer`);
+		return { load: text(b.load, `${name} benchmark load`), weight, layer };
 	});
 	return {
 		name,
@@ -161,6 +163,11 @@ export async function createSnapshot() {
 				if (row?.load !== benchmark.load || row?.weight !== benchmark.weight) {
 					throw new Error(
 						`${name}: TASK.md row ${i + 1} has load ${row?.load}, weight ${row?.weight}; benchmarks expects load ${benchmark.load}, weight ${benchmark.weight}`,
+					);
+				}
+				if (benchmark.layer !== undefined && !` ${row?.shape} `.includes(` layer ${benchmark.layer} `)) {
+					throw new Error(
+						`${name}: TASK.md row ${i + 1} is "${row?.shape}"; benchmarks says layer ${benchmark.layer}`,
 					);
 				}
 			}

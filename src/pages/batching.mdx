@@ -129,7 +129,7 @@ Nothing besides the weights. One read of the twelve weights served all four peop
 	</p>
 	<TiledProjection show={["reuse"]} />
 	<p>
-		One line also reaches the H200's ~{tensorOverCuda}× tensor-core speedup: Kernel 1's single-token <code>tl.sum(w.to(tl.float32) * x.to(tl.float32))</code> runs on scalar FP32 CUDA cores (~{count(H200.fp32FlopsPerSecond / 1e12)} TFLOPS), which hit their compute ceiling around {fp32Balance} tokens. Replacing that elementwise multiply with <code>tl.dot(x, w)</code> over 2D BF16 tiles dispatches to the {count(H200.flopsPerSecond / 1e12)} TFLOPS tensor cores. Triton's <a href="https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html">Matrix Multiplication tutorial</a> walks through the full GEMM kernel, including L2 cache swizzling.
+		One line also moves the arithmetic to units with about {tensorOverCuda}× the peak rate: Kernel 1's single-token <code>tl.sum(w.to(tl.float32) * x.to(tl.float32))</code> runs on scalar FP32 CUDA cores (~{count(H200.fp32FlopsPerSecond / 1e12)} TFLOPS), which hit their compute ceiling around {fp32Balance} tokens. Replacing that elementwise multiply with <code>tl.dot(x, w)</code> over 2D BF16 tiles dispatches to the {count(H200.flopsPerSecond / 1e12)} TFLOPS tensor cores. Triton's <a href="https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html">Matrix Multiplication tutorial</a> walks through the full GEMM kernel, including L2 cache swizzling.
 	</p>
 	<KernelCode lines={dotSnippet} title="the inner loop of a batched GEMM" />
 </Deeper>

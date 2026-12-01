@@ -36,10 +36,12 @@ def interpret(kernels, constants):
             weights, inputs, output, rows, cols, BLOCK_N=block_n, BLOCK_K=block_k)
         reference = weights.double() @ inputs.double()
         check(f'tiled projection {rows}x{cols}', output, reference, 0.02 * reference.abs().max().item())
-        edited = torch.empty_like(output)
-        project[(triton.cdiv(rows, block_n // 2),)](
-            weights, inputs, edited, rows, cols, BLOCK_N=block_n // 2, BLOCK_K=block_k)
-        check(f'tile-height edit identical {rows}x{cols}', edited, output, 0)
+        # Every tile height the guide offers must give exactly the same output.
+        for height in constants['TILE_CHOICES']:
+            edited = torch.empty_like(output)
+            project[(triton.cdiv(rows, height),)](
+                weights, inputs, edited, rows, cols, BLOCK_N=height, BLOCK_K=block_k)
+            check(f'tile height {height} identical {rows}x{cols}', edited, output, 0)
 
     heads, width = constants['Q_HEADS'], constants['HEAD_DIM']
     values = torch.randn(heads, width, dtype=torch.bfloat16)
@@ -82,10 +84,11 @@ def compile_kernels(kernels, constants):
         ('toy', project_toy,
          {'w_ptr': '*fp32', 'x_ptr': '*fp32', 'y_ptr': '*fp32', 'K': 'i32', 'BLOCK_K': 'constexpr'},
          {'BLOCK_K': 4}),
-        ('tiled', project,
-         {'w_ptr': '*bf16', 'x_ptr': '*bf16', 'y_ptr': '*bf16', 'N': 'i32', 'K': 'i32',
-          'BLOCK_N': 'constexpr', 'BLOCK_K': 'constexpr'},
-         {'BLOCK_N': constants['PROJ_BLOCK_N'], 'BLOCK_K': constants['PROJ_BLOCK_K']}),
+        *((f'tiled BLOCK_N={height}', project,
+           {'w_ptr': '*bf16', 'x_ptr': '*bf16', 'y_ptr': '*bf16', 'N': 'i32', 'K': 'i32',
+            'BLOCK_N': 'constexpr', 'BLOCK_K': 'constexpr'},
+           {'BLOCK_N': height, 'BLOCK_K': constants['PROJ_BLOCK_K']})
+          for height in constants['TILE_CHOICES']),
         ('fused', norm_gate,
          {'a_ptr': '*bf16', 'g_ptr': '*bf16', 'out_ptr': '*bf16', 'eps': 'fp32', 'D': 'constexpr'},
          {'D': constants['HEAD_DIM']}),

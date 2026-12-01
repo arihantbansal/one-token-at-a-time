@@ -58,6 +58,7 @@ const cardId = nth === 1 ? `term-${id}` : `term-${id}-${nth}`;
 		const target = cardOf(w);
 		if (!target || target.matches(":popover-open")) return;
 		timer = window.setTimeout(() => {
+			if (!target.isConnected || target.matches(":popover-open")) return;
 			target.showPopover();
 			hoverOpened = target;
 		}, OPEN_AFTER);
@@ -84,6 +85,7 @@ const cardId = nth === 1 ? `term-${id}` : `term-${id}-${nth}`;
 		"click",
 		(e) => {
 			const w = word(e.target);
+			if (w) clearTimeout(timer);
 			const target = w && cardOf(w);
 			if (target && hoverOpened === target && target.matches(":popover-open")) {
 				e.preventDefault();
@@ -92,6 +94,11 @@ const cardId = nth === 1 ? `term-${id}` : `term-${id}-${nth}`;
 		},
 		true,
 	);
+
+	document.addEventListener("astro:before-swap", () => {
+		clearTimeout(timer);
+		hoverOpened = undefined;
+	});
 
 	// Light dismiss only follows clicks, so a card would stay open over the text after Tab moves on.
 	// Tab from the word into the card's own links keeps it open; Tab out of the card closes it.

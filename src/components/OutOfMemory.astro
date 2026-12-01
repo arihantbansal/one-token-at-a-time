@@ -85,11 +85,10 @@ const slots = Array.from({ length: RULES.queue }, (_, i) => game.queue[i]);
 </okc-out-of-memory>
 
 <script>
-	import { define, FigureElement } from "../lib/figure";
+	import { define, FigureElement, prefersReducedMotion, reducedMotion } from "../lib/figure";
 	import { CACHE_SQUARES, admission, cells, type Game, newGame, admit as join, pass, RULES, readouts, slotText, used } from "../lib/outOfMemory";
 
 	const KEY = "okc-out-of-memory-best";
-	const turns = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 	class OutOfMemory extends FigureElement {
 		game: Game = newGame(1);
@@ -116,11 +115,16 @@ const slots = Array.from({ length: RULES.queue }, (_, i) => game.queue[i]);
 				this.admit(n - 1);
 			};
 			const hidden = () => document.hidden && this.timer && this.pause();
+			// Reduced motion swaps Pause for Next pass, so a game already running must stop advancing.
+			const motion = reducedMotion();
+			const still = () => motion.matches && this.timer && this.pause();
 			this.on(this, "keydown", key);
 			document.addEventListener("visibilitychange", hidden);
+			motion.addEventListener("change", still);
 			this.onCleanup(() => {
 				this.pause();
 				document.removeEventListener("visibilitychange", hidden);
+				motion.removeEventListener("change", still);
 			});
 		}
 
@@ -130,7 +134,7 @@ const slots = Array.from({ length: RULES.queue }, (_, i) => game.queue[i]);
 			this.started = true;
 			this.$("[data-start]").textContent = "restart";
 			this.say("Started. Keep the caches inside memory.");
-			if (!turns()) this.resume();
+			if (!prefersReducedMotion()) this.resume();
 			this.render();
 		}
 

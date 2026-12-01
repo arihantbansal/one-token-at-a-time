@@ -1,4 +1,5 @@
-const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)");
+export const prefersReducedMotion = () => reducedMotion().matches;
 
 export abstract class FigureElement extends HTMLElement {
 	private cleanups: (() => void)[] = [];

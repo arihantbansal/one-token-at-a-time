@@ -12,7 +12,7 @@ const problem = {
 	name: "muse_decode_layer",
 	task_md:
 		"| decode 1 | layer sliding | 46 | 32.1 µs |\n\n## How a run is timed\n\n- Replayed as a CUDA graph.\n- Cold L2.\n\n## Rules\n\n- Not timing.",
-	benchmarks: [{ load: "decode 1", weight: 46 }],
+	benchmarks: [{ load: "decode 1", weight: 46, layer: "sliding" }],
 	sglang_us: 123,
 	sglang_per: "decode step",
 	page: { title: "One whole layer", computation: "y = layer(x)", correctness: ["Within 3%."] },
@@ -65,6 +65,10 @@ test.each([
 	[{ ...problem, sglang_us: "123" }, /SGLang time/],
 	[{ ...problem, task_md: "| decode 1 | layer sliding | 16 | 32.1 µs |" }, /benchmarks expects/],
 	[{ ...problem, task_md: "| decode 1 | layer sliding | 46 | 32.1 µs |" }, /timing rules/],
+	[
+		{ ...problem, benchmarks: [{ load: "decode 1", weight: 46, layer: "full" }] },
+		/benchmarks says layer full/,
+	],
 	[{ ...problem, name: "another_problem" }, /API returned problem/],
 ] as const)("rejects invalid problem data: %j", async (detail, error) => {
 	publicApi({ [`/problems/${problem.name}`]: detail });

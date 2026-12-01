@@ -92,29 +92,38 @@ const firstReport = report(
 		race() {
 			const speed = this.num("speed");
 			const { rows, middle } = race(this.seed, speed);
+			// A race's ratios and bars are fixed, so write them once; frames only fade rows in.
+			this.rows.forEach((row, i) => {
+				row.classList.remove("median");
+				this.$(".ratio", row).textContent = times(rows[i].ratio);
+				for (const bar of row.querySelectorAll<HTMLElement>(".bar")) {
+					const who: Who = bar.classList.contains("theirs") ? "theirs" : "yours";
+					const run = rows[i].runs[who];
+					bar.style.width = run.width;
+					bar.classList.toggle("slow", run.slow);
+				}
+			});
 			const total = this.rows.length * ROW_MS + FADE_MS;
+			let reported = -1;
+			let r = report(rows.map((x) => x.ratio), speed);
 			this.tween(total, (progress) => {
 				const done = progress >= 1;
-				const shown: number[] = [];
+				let shown = 0;
 				this.rows.forEach((row, i) => {
 					const t = done ? 1 : clamp01((progress * total - i * ROW_MS) / FADE_MS);
-					if (t > 0.5) shown.push(rows[i].ratio);
+					if (t > 0.5) shown++;
 					row.style.opacity = String(t);
 					row.style.transform = `translateX(${(1 - t) * -0.5}rem)`;
-					row.classList.toggle("median", done && middle.includes(i));
-					this.$(".ratio", row).textContent = times(rows[i].ratio);
-					for (const bar of row.querySelectorAll<HTMLElement>(".bar")) {
-						const who: Who = bar.classList.contains("theirs") ? "theirs" : "yours";
-						const run = rows[i].runs[who];
-						bar.style.width = run.width;
-						bar.classList.toggle("slow", run.slow);
-					}
 				});
-				const r = report(shown.length ? shown : rows.map((x) => x.ratio), speed);
-				this.out("measured", r.measured);
-				this.out("error", r.error);
-				if (done && this.announce)
-					this.$("[data-status]").textContent = `The judge reports ${r.measured}, off by ${r.error}.`;
+				if (shown !== reported) {
+					reported = shown;
+					r = report(rows.slice(0, shown || rows.length).map((x) => x.ratio), speed);
+					this.out("measured", r.measured);
+					this.out("error", r.error);
+				}
+				if (!done) return;
+				this.rows.forEach((row, i) => row.classList.toggle("median", middle.includes(i)));
+				if (this.announce) this.$("[data-status]").textContent = `The judge reports ${r.measured}, off by ${r.error}.`;
 			});
 		}
 	}

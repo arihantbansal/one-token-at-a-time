@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import ts from "typescript";
-import { ATTN_BLOCK, ATTN_SPLITS, PROJ_BLOCK_K, PROJ_BLOCK_N } from "../src/lib/kernels";
+import { ATTN_BLOCK, ATTN_SPLITS, PROJ_BLOCK_K, PROJ_BLOCK_N, TILE_CHOICES } from "../src/lib/kernels";
 import { CONTEXT_TOKENS, getProjection, HEAD_DIM, Q_HEADS } from "../src/lib/model";
 
 export function kernelSource(page: string, name: string): string {
@@ -47,6 +47,7 @@ if (import.meta.main) {
 		JSON.stringify({
 			PROJ_BLOCK_N,
 			PROJ_BLOCK_K,
+			TILE_CHOICES,
 			ATTN_BLOCK,
 			ATTN_SPLITS,
 			HEAD_DIM,

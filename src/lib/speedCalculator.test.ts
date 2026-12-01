@@ -18,10 +18,15 @@ test("positive speeds and intervals never display as zero", () => {
 		each: "one token every 100,000 s, at best",
 	});
 	expect(speedReadout(100000, 0.000001)).toEqual({
-		sum: "100,000 GB/s ÷ 1.0e-6 GB =",
+		sum: "100,000 GB/s ÷ 0.000001 GB =",
 		answer: "100,000,000,000",
 		each: "one token every <0.1 ms, at best",
 	});
+});
+
+test("the sum shows the operands the answer used", () => {
+	expect(speedReadout(100, 0.015).sum).toBe("100 GB/s ÷ 0.015 GB =");
+	expect(speedReadout(100, 0.015).answer).toBe("6,667");
 });
 
 test.each([

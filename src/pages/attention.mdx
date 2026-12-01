@@ -71,7 +71,7 @@ How does a token decide how much each earlier token counts? In every layer, proj
 
 Attention scores each earlier token by taking a weighted sum of its key against the query: multiply matching entries and add up the products. A key aligned with the query scores high. The model divides each score by a fixed constant (the square root of the key's length) so scores stay in a steady range. Then <Term id="softmax">softmax</Term> turns those scores into shares adding up to 1: it raises *e* (about {worked(Math.E)}) to each score and divides by their total. Exponentiating keeps every share positive and turns modest leads in score into much larger shares. Finally, attention adds up the values, each weighted by its token's share.
 
-In Muse Spark Open, each query, key, and value is {HEAD_DIM} numbers long. Below they are shrunk to two numbers across three tokens so every line can be checked by hand.
+In Muse Spark Open, each query, key, and value is {HEAD_DIM} numbers long. Below they are shrunk to two numbers across three tokens, and the scaling step is left out, so every line can be checked by hand.
 
 <Figure surface="paper" label="one attention step by hand">
 	<AttentionMix />
