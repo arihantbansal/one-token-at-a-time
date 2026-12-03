@@ -1,0 +1,9 @@
+# Biome uses the Git ignore rules during the Vercel build.
+!/.gitignore
+
+/.astro/
+/dist/
+/.venv-kernels/
+/.idea/
+.env*
+*.log
