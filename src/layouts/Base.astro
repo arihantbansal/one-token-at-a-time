@@ -150,6 +150,7 @@ const image = new URL("/og.png", Astro.site);
 			display: grid;
 			grid-template-columns: var(--rail-width) minmax(0, 1fr);
 			align-items: start;
+			transition: grid-template-columns var(--slow) var(--ease);
 		}
 		main {
 			grid-column: 2;

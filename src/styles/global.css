@@ -35,7 +35,8 @@
 	--measure: 36rem;
 	--wide: 60rem;
 	--gutter: 1rem;
-	--rail-width: 15.5rem;
+	--rail-open: 16rem;
+	--rail-width: var(--rail-open);
 	--ruler-width: 3.75rem;
 	--bar-height: 3.25rem;
 	--ease: cubic-bezier(0.2, 0.7, 0.2, 1);
