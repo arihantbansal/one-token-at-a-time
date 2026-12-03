@@ -95,6 +95,14 @@
 	}
 }
 
+/* Past a laptop width the whole page scales up a little, so the reading column keeps about 70
+   characters a line while filling more of a large screen. */
+@media (min-width: 90rem) {
+	html {
+		font-size: clamp(100%, 0.4rem + 0.6vw, 125%);
+	}
+}
+
 *,
 *::before,
 *::after {
@@ -252,6 +260,19 @@ hr::before {
 
 .article > .wide {
 	max-width: none;
+}
+
+/* Body prose is justified with hyphenation once the column is wide enough not to open gaps
+   between words; on phones it stays ragged-right. */
+@media (min-width: 40rem) {
+	.article > p,
+	.article > :is(ul, ol) > li {
+		text-align: justify;
+		hyphens: auto;
+		-webkit-hyphens: auto;
+		/* Break only words of 6 letters or more, leaving at least 3 on each side. */
+		hyphenate-limit-chars: 6 3 3;
+	}
 }
 
 /* A page's head: the meta line, the title and the lede. */

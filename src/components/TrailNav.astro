@@ -18,19 +18,18 @@ const words = ["one", "token", "at", "a", "time"];
 		<Route compact current={current} />
 	</nav>
 	<div class="rail-foot">
-		<button class="fold-rail" type="button" aria-expanded="true" aria-controls="rail-contents" aria-label="Collapse contents">
-			<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-				<path d="M2 2v12" stroke="currentColor" fill="none"></path>
-				<path d="M13 4 8 8l5 4" stroke="currentColor" fill="none"></path>
-			</svg>
-		</button>
 		<a href="/glossary" aria-current={current === "glossary" ? "page" : undefined}>glossary</a>
-		<button class="theme" type="button" aria-pressed="false" aria-label="Dark theme">
+		<button class="theme" type="button" aria-pressed="false" aria-label="Dark theme" title="Dark theme">
 			<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
 				<circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"></circle>
 				<path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"></path>
 			</svg>
-			<span class="label">dark theme</span>
+		</button>
+		<button class="fold-rail" type="button" aria-expanded="true" aria-controls="rail-contents" aria-label="Collapse contents" title="Collapse contents">
+			<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+				<path d="M2 2v12" stroke="currentColor" fill="none"></path>
+				<path d="M13 4 8 8l5 4" stroke="currentColor" fill="none"></path>
+			</svg>
 		</button>
 	</div>
 </aside>
@@ -72,7 +71,9 @@ const words = ["one", "token", "at", "a", "time"];
 		const min = document.documentElement.dataset.rail === "min";
 		for (const b of document.querySelectorAll<HTMLButtonElement>(".fold-rail")) {
 			b.setAttribute("aria-expanded", String(!min));
-			b.setAttribute("aria-label", min ? "Expand contents" : "Collapse contents");
+			const label = min ? "Expand contents" : "Collapse contents";
+			b.setAttribute("aria-label", label);
+			b.title = label;
 		}
 	};
 	document.addEventListener("astro:page-load", () => {
@@ -191,7 +192,6 @@ const words = ["one", "token", "at", "a", "time"];
 		}
 		:global(:root[data-rail="min"]) .rail .wordmark,
 		:global(:root[data-rail="min"]) .rail-foot a,
-		:global(:root[data-rail="min"]) .rail .theme .label,
 		:global(:root[data-rail="min"]) .rail :global(.part-name),
 		:global(:root[data-rail="min"]) .rail :global(.t) {
 			display: none;
@@ -215,11 +215,11 @@ const words = ["one", "token", "at", "a", "time"];
 			width: 100%;
 		}
 	}
+	/* One row: the glossary link, then the theme and collapse buttons at the rail's edge. */
 	.rail-foot {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		gap: 0 1.25rem;
+		gap: 0.25rem;
 		padding-top: 1rem;
 		border-top: 1px solid var(--faint);
 		font-family: var(--mono);
@@ -227,7 +227,13 @@ const words = ["one", "token", "at", "a", "time"];
 		color: var(--ink-2);
 	}
 	.rail-foot a {
+		margin-right: auto;
 		color: var(--ink-2);
+	}
+	.rail-foot .theme {
+		justify-content: center;
+		width: 1.75rem;
+		min-height: 1.75rem;
 	}
 	.rail-foot a:hover,
 	.rail-foot a[aria-current] {
