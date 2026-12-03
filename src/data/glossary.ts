@@ -487,7 +487,7 @@ export const GLOSSARY = {
 		term: "tensor parallelism",
 		category: "gpu",
 		chapter: EXPERTS,
-		short: `Dividing most of a layer's weight tables among the ${GPUS} GPUs, so each computes part of a result and they exchange the parts to complete it.`,
+		short: `Splitting a weight table among the ${GPUS} GPUs, so each computes part of a result and they exchange the parts to complete it. Here attention is split this way, by heads.`,
 	},
 	roofline: {
 		term: "roofline model",

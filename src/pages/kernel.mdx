@@ -257,7 +257,7 @@ Suppose an agent edits one number in Kernel 1's launch, the tile height `BLOCK_N
 	<TileEdit />
 </Figure>
 
-Every tile height produces the same outputs, because each row is summed in the same order. What changes is how the grid maps onto the chip (the drawing illustrates an even spread across blocks; actual concurrent residency also depends on registers, shared memory, and hardware scheduling):
+Every tile height produces the same outputs up to rounding: each row still sums the same products, though the compiler may add them in a different order. What changes is how the grid maps onto the chip (the drawing illustrates an even spread across blocks; actual concurrent residency also depends on registers, shared memory, and hardware scheduling):
 - At <code>BLOCK_N = {PROJ_BLOCK_N}</code>, `pooler` launches {count(grid.programs)} programs on {H200.sms} compute blocks, leaving {count(grid.idle)} blocks idle and putting at most one program ({TRITON_WARPS} warps) on each active block.
 - Halving `BLOCK_N` to {PROJ_BLOCK_N / 2} launches {count(halfTiles)} programs, covering all {H200.sms} blocks and allowing up to two resident programs ({TRITON_WARPS * 2} warps) per block when registers permit, keeping more memory requests in flight.
 - Shrinking `BLOCK_N` to 1 floods the grid with {count(pooler.rows)} tiny programs, issuing {count(pooler.rows)} logical loads of the token's {count(HIDDEN)}-number vector (most hitting cache, yet still paying instruction and scheduling overhead per row).

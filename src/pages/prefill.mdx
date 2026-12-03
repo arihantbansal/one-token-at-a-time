@@ -104,7 +104,7 @@ Kept caches take HBM whether users are actively streaming or idle, and raw remai
 
 ## Can one pass write more than one token?
 
-Batching pools tokens across users; prefill pools tokens across a prompt. To speed up a single user's reply stream, <Term id="speculative">speculative decoding</Term> uses a small, fast draft model to guess several tokens ahead, such as {DRAFT_TOKENS} tokens at once. Because all {DRAFT_TOKENS} tokens exist up front, the big model checks them together in one parallel verify pass, each position looking at the conversation plus earlier guesses. (In practice, a verify pass of {DRAFT_TOKENS} positions typically bundles the last accepted token with {DRAFT_TOKENS - 1} guesses so the big model can score every guess and still emit one bonus token if all {DRAFT_TOKENS - 1} match.)
+Batching pools tokens across users; prefill pools tokens across a prompt. To speed up a single user's reply stream, <Term id="speculative">speculative decoding</Term> uses a small, fast draft model to guess several tokens ahead, such as {DRAFT_TOKENS} tokens at once. Because all {DRAFT_TOKENS} tokens exist up front, the big model checks them together in one parallel verify pass, each position looking at the conversation plus earlier guesses. The same pass also carries the last accepted token, so if every guess matches, the big model's prediction after the last guess is one more token for free.
 
 The big model accepts guesses up to the first disagreement, and because each position in a causal pass already predicts the next token, the last matching position yields the big model's own replacement token without a second pass. Guesses after the first mismatch are discarded. (The diagram shows greedy verification; when a server samples randomly, a lossless rejection-sampling rule keeps the big model's output distribution unchanged.)
 
@@ -112,6 +112,6 @@ The big model accepts guesses up to the first disagreement, and because each pos
 	<DraftCheck />
 </Figure>
 
-Three right guesses gave four tokens from one pass; a wrong first guess still gave one, the same as an ordinary decode pass. Checking an {DRAFT_TOKENS}-token verify pass costs about {draftCheckPasses.toFixed(1)}× the ideal time of a 1-token pass, mostly because {DRAFT_TOKENS} tokens activate more experts than one does. Add the draft model's own time, and speculative decoding pays off whenever acceptance rates clear that overhead. Hugging Face's [post on assisted generation](https://huggingface.co/blog/assisted-generation) animates the loop and measures real speedups.
+Three right guesses gave four tokens from one pass; a wrong first guess still gave one, the same as an ordinary decode pass. Checking {DRAFT_TOKENS} guesses costs about {draftCheckPasses.toFixed(1)}× the ideal time of a 1-token pass, mostly because {DRAFT_TOKENS} tokens activate more experts than one does. Add the draft model's own time, and speculative decoding pays off whenever acceptance rates clear that overhead. Hugging Face's [post on assisted generation](https://huggingface.co/blog/assisted-generation) animates the loop and measures real speedups.
 
 A server can spend its idle arithmetic on more people in each pass, on prompts, or on drafts. How much of the opening's {count(Math.round(ARITHMETIC_TOKENS_PER_SECOND / 1000) * 1000)} tokens a second does all of that win back?
