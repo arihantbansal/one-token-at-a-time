@@ -30,12 +30,12 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-| Command            | What it does                                                                    |
-| ------------------ | ------------------------------------------------------------------------------- |
-| `bun run check`    | Type checks, Biome and unit tests.                                              |
-| `bun run build`    | Builds `dist/` and checks every local link, ID and control target.              |
-| `bun run verify`   | Both of the above. Run it before committing.                                    |
-| `bun run snapshot` | Refreshes `src/data/challenge.json` from the challenge's API. Review the diff.  |
+| Command            | What it does                                                                   |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `bun run check`    | Type checks, Biome and unit tests.                                             |
+| `bun run build`    | Builds `dist/` and checks every local link, ID and control target.             |
+| `bun run verify`   | Both of the above. Run it before committing.                                   |
+| `bun run snapshot` | Refreshes `src/data/challenge.json` from the challenge's API. Review the diff. |
 
 ## Contributing
 
