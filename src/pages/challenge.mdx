@@ -102,7 +102,7 @@ If you pointed a coding agent at the challenge and opened its diff or benchmark 
 		<tr>
 			<td><code>BLOCK_N</code>, <code>BLOCK_K</code>, <code>BLOCK_M</code></td>
 			<td>Tile dimensions owned by each Triton program; reshapes SM occupancy and memory reuse without changing the math</td>
-			<td><a href="/kernel">Ch 5</a></td>
+			<td><a href="/kernel">Ch 5</a>, <a href="/batching">Ch 8</a></td>
 		</tr>
 		<tr>
 			<td><code>num_warps</code>, <code>num_stages</code></td>
@@ -147,7 +147,7 @@ If you pointed a coding agent at the challenge and opened its diff or benchmark 
 		<tr>
 			<td><code>grouped_gemm</code> / <code>moe_align</code></td>
 			<td>Sorts tokens by chosen expert and runs variable-sized batched matrix multiplications across active experts</td>
-			<td><a href="/batching">Ch 8</a>, <a href="/prefill">Ch 9</a></td>
+			<td><a href="/layer">Ch 6</a>, <a href="/batching">Ch 8</a></td>
 		</tr>
 		<tr>
 			<td><code>all_reduce</code> / <code>tp8</code> / <code>ep8</code></td>

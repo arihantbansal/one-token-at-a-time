@@ -264,7 +264,7 @@ Every tile height produces the same outputs up to rounding: each row still sums 
 
 Short tables face an even tighter grid limit: `router` has only {count(router.rows)} rows, so at <code>BLOCK_N = {PROJ_BLOCK_N}</code> it launches just {routerGrid.programs} programs on {H200.sms} compute blocks. When splitting rows cannot fill the chip, kernels split along the columns (`K`) as well, a technique called <Term id="splitK">split-K</Term> that returns in Chapter 7.
 
-Tile width (`BLOCK_K`), warps per program (`num_warps`), prefetch stages (`num_stages`), and tile order are choices of the same kind. None changes the mathematical specification (changing `BLOCK_K` reorders floating-point additions, so outputs are checked within a tolerance rather than bit for bit). That is what lets an agent optimize a kernel it could not derive from scratch: change a launch setting, check accuracy against a reference, time it, and keep the faster version.
+Tile width (`BLOCK_K`), warps per program (`num_warps`), prefetch stages (`num_stages`), and tile order are choices of the same kind. None changes the mathematical specification (changing `BLOCK_K` reorders floating-point additions, so outputs are checked within a tolerance rather than bit for bit). That is what lets an agent optimize a kernel it could not derive from scratch: change a launch setting, check accuracy against a reference, time it, and keep the faster version. Triton's `@triton.autotune` automates the timing: it tries a list of settings for each input shape and keeps the fastest.
 
 <InTheChallenge problem="muse_bf16_proj">
 	<p>

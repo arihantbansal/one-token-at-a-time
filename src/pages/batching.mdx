@@ -8,7 +8,6 @@ import BatchPass from "../components/BatchPass.astro";
 import Deeper from "../components/Deeper.astro";
 import Figure from "../components/Figure.astro";
 import InTheChallenge from "../components/InTheChallenge.astro";
-import KernelCode from "../components/KernelCode.astro";
 import Key from "../components/Key.astro";
 import KvPeople from "../components/KvPeople.astro";
 import MemoryRoom from "../components/MemoryRoom.astro";
@@ -75,32 +74,6 @@ export const routeOne = routing(1);
 export const routeMany = routing(32);
 export const tensorOverCuda = Math.round(H200.flopsPerSecond / H200.fp32FlopsPerSecond);
 
-export const dotSnippet = [
-	{
-		code: "acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)",
-		note: "A 2D tile of accumulators: BLOCK_M tokens by BLOCK_N output rows.",
-	},
-	{
-		code: "for k in range(0, K, BLOCK_K):",
-		note: "Walk along the input dimension, reusing every loaded weight across all BLOCK_M tokens.",
-	},
-	{
-		code: "    x = tl.load(...)   # (BLOCK_M, BLOCK_K) in BF16",
-		note: "A tile of multiple tokens' activations.",
-		kind: "bytes",
-	},
-	{
-		code: "    w = tl.load(...)   # (BLOCK_K, BLOCK_N) in BF16",
-		note: "The weight tile, fetched once from HBM and shared by every token in the tile.",
-		kind: "bytes",
-	},
-	{
-		code: "    acc += tl.dot(x, w)",
-		note: `Dispatches to BF16 tensor cores (${count(H200.flopsPerSecond / 1e12)} TFLOPS) instead of scalar FP32 CUDA cores (${count(H200.fp32FlopsPerSecond / 1e12)} TFLOPS).`,
-		kind: "math",
-	},
-];
-
 Because every user on a server runs the same model weights, a second person's token can ride through a dense projection without reading an extra weight from HBM. At peak bandwidth, each 16-bit weight arriving on chip leaves time for about {perWeight} tensor-core operations, and a single token uses 2. Running another user's token against that same weight adds almost only arithmetic. Experts are the exception, because a second token may choose experts the first one did not.
 
 ## Twelve weights, many tokens
@@ -128,9 +101,8 @@ Nothing besides the weights. One read of the twelve weights served all four peop
 	</p>
 	<TiledProjection show={["reuse"]} />
 	<p>
-		One line also moves the arithmetic to units with about {tensorOverCuda}× the peak rate: Kernel 1's single-token <code>tl.sum(w.to(tl.float32) * x.to(tl.float32))</code> runs on scalar FP32 CUDA cores (~{count(H200.fp32FlopsPerSecond / 1e12)} TFLOPS), which hit their compute ceiling around {fp32Balance} tokens. Replacing that elementwise multiply with <code>tl.dot(x, w)</code> over 2D BF16 tiles dispatches to the {count(H200.flopsPerSecond / 1e12)} TFLOPS tensor cores. Triton's <a href="https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html">Matrix Multiplication tutorial</a> walks through the full GEMM kernel, including L2 cache swizzling.
+		One line also moves the arithmetic to units with about {tensorOverCuda}× the peak rate: Kernel 1's single-token <code>tl.sum(w.to(tl.float32) * x.to(tl.float32))</code> runs on scalar FP32 CUDA cores (~{count(H200.fp32FlopsPerSecond / 1e12)} TFLOPS), which hit their compute ceiling around {fp32Balance} tokens. Replacing that elementwise multiply with <code>tl.dot(x, w)</code> over 2D BF16 tiles dispatches to the {count(H200.flopsPerSecond / 1e12)} TFLOPS tensor cores. <code>tl.dot</code> needs every tile side to be at least 16, so a batch of fewer than 16 tokens is padded with masked rows: the tensor cores do some wasted work, but each weight is still read once. Triton's <a href="https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html">Matrix Multiplication tutorial</a> walks through the full GEMM kernel, including L2 cache swizzling.
 	</p>
-	<KernelCode lines={dotSnippet} title="the inner loop of a batched GEMM" />
 </Deeper>
 
 ## When arithmetic catches up

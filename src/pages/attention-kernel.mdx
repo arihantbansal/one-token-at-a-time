@@ -61,14 +61,6 @@ export const launch = [
 	{ code: `combine[(heads,)](part, lse, out, SPLITS=splits, D=${HEAD_DIM})`, note: "Then the small second kernel: one program per head." },
 ];
 
-export const combinePseudo = [
-	{ code: "head = which program am I" },
-	{ code: "load this head's `splits` blends and `lse` values; ignore any slice with `lse == −∞`" },
-	{ code: "top = max(lse) across live slices" },
-	{ code: "weight[s] = exp(lse[s] − top)   # 0 for empty slices" },
-	{ code: "store sum(weight[s] * blend[s]) / sum(weight[s]) as this head's output" },
-];
-
 export const body = [
 	{ code: "@triton.jit" },
 	{
@@ -129,17 +121,6 @@ export const body = [
 ];
 export const stage = (from, to) => body.slice(from - 1, to);
 
-export const pseudo = [
-	{ code: "head, slice = which program am I" },
-	{ code: "q = load this head's query" },
-	{ code: "largest = −∞, total = 0, weighted sum = 0" },
-	{ code: "for each tile of tokens in my slice:" },
-	{ code: "    load their keys and values" },
-	{ code: "    score every key against q" },
-	{ code: "    if a score beats largest, shrink total and weighted sum to match, then update largest" },
-	{ code: "    add each e^(score − largest) to total, and it times its value to weighted sum" },
-	{ code: "store blend = weighted sum ÷ total, along with largest and total" },
-];
 
 Attention's mixing step reads no weights. The projections on either side have weight tables like any others, while the kernel that scores past keys and blends past values reads only the conversation's KV cache. For one person's token in a full layer, that is every key and value the conversation has stored on this GPU: {bytes(full)} at {count(CONTEXT_TOKENS)} tokens, in each of the {LAYERS.full} full layers of every pass.
 
@@ -189,15 +170,11 @@ The same rescaling happens inside each slice: as a program loops tile by tile, w
 
 ## The slice kernel
 
-To keep the indexing transparent, the teaching kernel below uses the simpler per-query-head layout (one program per query head and slice) rather than grouping all {KV_GROUP} query heads per KV head as described above. A production kernel for Muse Spark Open adds four layers on top: grouping all {KV_GROUP} query heads per KV head so HBM is read once, looking up entries through the page table, applying FP8 dequantization scales, and fusing surrounding norm and gate steps.
+To keep the indexing transparent, the teaching kernel below uses the simpler per-query-head layout (one program per query head and slice, with each query head given its own copy of the keys and values) rather than grouping all {KV_GROUP} query heads per KV head as described above. A production kernel for Muse Spark Open adds four layers on top: grouping all {KV_GROUP} query heads per KV head so HBM is read once, looking up entries through the page table, applying FP8 dequantization scales, and fusing surrounding norm and gate steps.
 
 Count the memory trips first: each program loads its query once, walks its slice's keys and values one tile at a time (each once), and stores its slice's blend along with its largest score and running total.
 
-<Figure surface="paper" label="the slice kernel, in plain steps">
-	<KernelCode lines={pseudo} />
-</Figure>
-
-Compare it with Kernel 1: the tile, loop, mask, and register accumulator are the same moves. What is new is the running maximum that keeps softmax exact across tiles and across slices.
+The tile, loop, mask, and register accumulator are the same moves as in Kernel 1. What is new is the running maximum that keeps softmax exact across tiles and across slices.
 
 <Deeper title="The slice kernel, line by line (and the log-sum-exp trick)">
 	<p>
@@ -223,9 +200,8 @@ Compare it with Kernel 1: the tile, loop, mask, and register accumulator are the
 	<p>Last, normalize the slice's blend and store it alongside its packed <code>lse</code>:</p>
 	<KernelCode lines={stage(26, 30)} start={26} />
 	<p>
-		The launch above calls a second kernel, <code>combine</code>, whose body is omitted here; in plain steps it does this per head:
+		The launch also calls a second kernel, <code>combine</code>, with one program per head. It weights each slice's blend by <code>e^(lse − top)</code>, where <code>top</code> is the largest <code>lse</code>, and divides the weighted sum by the sum of those weights.
 	</p>
-	<KernelCode lines={combinePseudo} title="the combine kernel, in plain steps" />
 	<p>
 		One edge case matters on short conversations: trailing slices can hold zero tokens. Their total is 0, so <code>acc / l</code> produces <code>0 ÷ 0 = NaN</code> while <code>lse</code> becomes <code>−∞</code>. The combine kernel must skip empty slices explicitly, because in floating-point arithmetic <code>0 × NaN = NaN</code> would corrupt the head's output.
 	</p>
