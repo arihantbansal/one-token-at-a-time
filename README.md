@@ -2,7 +2,7 @@
 
 An unofficial illustrated guide to what happens when an AI model writes a reply: what the model computes for each token, how a GPU executes that work (down to short Triton kernels read line by line), and how a server shares it among many people. Written for programmers who use AI every day and have never looked inside a model or a GPU.
 
-**[Read the guide at tokens.arihantbansal.com](https://tokens.arihantbansal.com)**
+**[Read the guide](https://one-token-at-a-time.vercel.app)**
 
 Eight NVIDIA H200 GPUs have enough tensor-core arithmetic to write about 94,000 tokens a second from weight multiplications alone in a short conversation, yet for one person in an 80,000-token conversation the hardware's ideal ceiling drops to about 390. Every chapter answers one question along that path, grounding all shapes and timings in public data from Meta's Muse Spark Open and the [Open Kernel Challenge](https://openkernelchallenge.dev/).
 
@@ -99,10 +99,7 @@ Review the diff before committing. The script validates API fields and checks th
 
 The site deploys as static files on Vercel with no server adapter or environment variables. [`vercel.json`](vercel.json) pins the install (`bun install --frozen-lockfile`), build (`bun run verify`), output (`dist`), and `cleanUrls: true` so generated HTML files such as `kernel.html` serve cleanly at `/kernel`.
 
-To deploy:
-
-1. Import the repository into Vercel (root directory `.`, production branch `main`). Branch pushes automatically create preview deployments.
-2. Add your custom domain in Vercel's Domains settings (`tokens.arihantbansal.com`, matching `site` in [`astro.config.mjs`](astro.config.mjs)) and configure the CNAME record Vercel provides at your DNS host.
+The `one-token-at-a-time` Vercel project builds from the repository root. Pushes to `main` publish to [one-token-at-a-time.vercel.app](https://one-token-at-a-time.vercel.app), which matches `site` in [`astro.config.mjs`](astro.config.mjs). Pushes to other branches create preview deployments.
 
 ## Credits
 

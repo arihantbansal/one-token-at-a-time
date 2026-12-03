@@ -4,7 +4,7 @@ import mdx from "@astrojs/mdx";
 import { defineConfig } from "astro/config";
 import { keepTermsWithPunctuation } from "./src/lib/termPunctuation";
 
-const site = "https://tokens.arihantbansal.com";
+const site = "https://one-token-at-a-time.vercel.app";
 
 // Markdown links to other sites open in a new tab. Raw <a> tags in MDX are handled in Base.astro.
 const externalLinks = {
