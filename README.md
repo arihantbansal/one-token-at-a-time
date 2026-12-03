@@ -75,7 +75,7 @@ For visible changes, check affected pages at 320px and desktop widths in both li
 
 ### Verify the teaching kernels
 
-The verification harness extracts all four displayed Triton kernels directly from the MDX code arrays and reads sizes from `src/lib/`. Run it whenever any kernel example changes (requires Linux, Bun, and Python 3.12; no GPU needed):
+The verification harness extracts all four displayed Triton kernels directly from the MDX code arrays and reads sizes from `src/lib/`. Run it whenever any kernel example changes (requires Linux, Bun, and Python 3.12; no GPU needed). On Linux:
 
 ```sh
 uv venv --python 3.12 .venv-kernels
@@ -83,6 +83,15 @@ uv pip install --python .venv-kernels/bin/python -r scripts/requirements-kernels
 bun scripts/extract-kernels.ts &&
   .venv-kernels/bin/python scripts/verify-kernels.py interpret &&
   .venv-kernels/bin/python scripts/verify-kernels.py compile
+```
+
+On macOS, run the same checks in a Linux container (Docker or OrbStack):
+
+```sh
+bun scripts/extract-kernels.ts &&
+  docker run --rm -v "$PWD":/guide:ro -w /guide python:3.12-slim sh -c \
+    'pip install -q -r scripts/requirements-kernels.txt &&
+      python scripts/verify-kernels.py interpret && python scripts/verify-kernels.py compile'
 ```
 
 `interpret` runs the toy, real, and ragged projections, every tile height the guide offers, fused gated norm, and split attention (including empty slices) under Triton's CPU interpreter against float64 references. `compile` compiles each kernel for `sm_90` down to a cubin. Generated files live in `.astro/kernel-check/`.

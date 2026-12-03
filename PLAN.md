@@ -96,7 +96,8 @@ shrink with the work; one program per head leaves most of the chip idle; program
 No GPU was available. The arithmetic the kernels imply is computed in `src/lib/kernels.ts` and tested.
 In November 2026 the four kernels, extracted exactly as the pages show them, were run under Triton
 3.9's CPU interpreter (`TRITON_INTERPRET=1`) against float64 references at the toy size, the real size
-and ragged sizes, and compiled for sm_90 down to a cubin. All passed, including the tile-height edit
+and ragged sizes, and compiled for sm_90 down to a cubin; in December 2026 they were rerun in a Linux
+Docker container on a Mac. All passed, including the tile-height edit
 giving identical outputs and the slice kernel's empty slices (blend NaN, number −∞) through a
 test-only recombination. They have never been timed on a GPU.
 
@@ -107,12 +108,14 @@ code arrays and model constants, so future runs check the displayed examples.
 ## Design
 
 A technical manual, quiet and exact, with Making Software as inspiration, not a template: one serif
-(Source Serif 4) and one pixel mono (Departure Mono); a sticky contents rail grouped by part and a
+(Source Serif 4) and one pixel mono (Departure Mono); body prose justified and hyphenated from 640px
+and left-aligned on phones, in a column of about 70 characters that scales up with the whole page past
+1440px; a sticky contents rail grouped by part, which slides closed to chapter numbers, and a
 scroll-progress ruler on desktop, a slim bar with a contents popover on phones; numbered figures
 ("fig 5.2") on a faint dot grid, wider than the text; mono section numbers; one quiet style for the
 three folds (? predict, + deeper, ◆ challenge); a typographic end mark and a next-chapter link that
 shows the next question. The only colours are the two signals. Not borrowed: its accent colour,
-justified long lines, commercial serif, unreadable phone figures.
+long lines, commercial serif, unreadable phone figures.
 
 ## How it was checked
 
@@ -139,6 +142,11 @@ justified long lines, commercial serif, unreadable phone figures.
   reasoning). Removed AI-cadence crutches across all chapters, fixed attribution and ratio-wording
   slips, aligned speculative-decode verification wording with `DraftCheck`, eliminated early jargon
   forward-references, and verified every figure, link, and responsive layout across both themes.
+- **December 2026 kernel and layout pass:** A Gemini 4 Neon review of every Triton example. Cut
+  Ch. 7's duplicate slice-kernel pseudocode and Ch. 8's elided `tl.dot` snippet, said that `tl.dot`
+  pads batches under 16 tokens, named `@triton.autotune` in Ch. 5 and fixed the appendix table's
+  chapter links. Justified desktop body text, scaled the page on large screens and made the rail slide
+  closed without reflowing.
 
 Mistakes the reviews caught, worth avoiding again: a number quoted with the wrong scope (the busiest GPU
 called "each GPU"; an ideal read as measured); "never shared" said of expert weights, which tokens that
