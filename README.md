@@ -99,7 +99,7 @@ Review the diff before committing. The script validates API fields and checks th
 
 The site deploys as static files on Vercel with no server adapter or environment variables. [`vercel.json`](vercel.json) pins the install (`bun install --frozen-lockfile`), build (`bun run verify`), output (`dist`), and `cleanUrls: true` so generated HTML files such as `kernel.html` serve cleanly at `/kernel`.
 
-The `one-token-at-a-time` Vercel project builds from the repository root and publishes to [one-token-at-a-time.vercel.app](https://one-token-at-a-time.vercel.app), which matches `site` in [`astro.config.mjs`](astro.config.mjs). To publish from a checkout, run `vercel link --project one-token-at-a-time` once, then `vercel deploy --prod`. With the GitHub repository connected in Vercel, pushes to `main` publish to production and pushes to other branches create previews.
+The `one-token-at-a-time` Vercel project publishes to [one-token-at-a-time.vercel.app](https://one-token-at-a-time.vercel.app), which matches `site` in [`astro.config.mjs`](astro.config.mjs). To publish from a checkout, run `vercel link --project one-token-at-a-time` once, then `vercel build --prod --yes` and `vercel deploy --prebuilt --prod`. Building locally runs the same verification against the checked-out source before uploading the static output. With the GitHub repository connected in Vercel, pushes to `main` publish to production and pushes to other branches create previews.
 
 ## Credits
 
